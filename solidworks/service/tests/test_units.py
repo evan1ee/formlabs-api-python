@@ -101,3 +101,58 @@ def test_http_requires_token_and_runs_async_send(svc, make_req):
 def test_server_refuses_non_loopback(svc):
     with pytest.raises(ValueError):
         make_server(svc, "t", host="0.0.0.0")
+
+
+def test_sdk_adapter_auto_support_falls_back_to_nested_settings(monkeypatch):
+    import sys
+    import types
+
+    if "formlabs_preform_api.models" not in sys.modules:
+        pkg = types.ModuleType("formlabs_preform_api")
+        models = types.ModuleType("formlabs_preform_api.models")
+        models.ImportUnits = models.OnLayoutFailure = models.RepairBehavior = object
+        monkeypatch.setitem(sys.modules, "formlabs_preform_api", pkg)
+        monkeypatch.setitem(sys.modules, "formlabs_preform_api.models", models)
+    if "formlabs_sdk" not in sys.modules:
+        sdk = types.ModuleType("formlabs_sdk")
+        sdk.PreFormApiError = type("PreFormApiError", (Exception,), {})
+        monkeypatch.setitem(sys.modules, "formlabs_sdk", sdk)
+
+    from formlabs_sw_service import errors
+    from formlabs_sw_service.sdk_adapter import SdkAdapter
+
+    class _FakePreform:
+        def auto_support_models(self, **kw):
+            raise errors.ServiceError(
+                errors.PREFORM_API_ERROR,
+                "JSON_SCHEMA_MATCH_ERROR: 'internal_supports_enabled'",
+                api_code="JSON_SCHEMA_MATCH_ERROR",
+            )
+
+    posted: list[dict] = []
+
+    class _Resp:
+        status_code = 200
+        headers = {"content-type": "application/json"}
+        text = "{}"
+
+        def json(self):
+            return {}
+
+    def _fake_post(url, *, params=None, json=None, timeout=None):
+        posted.append({"url": url, "params": params, "json": json})
+        return _Resp()
+
+    import httpx
+
+    monkeypatch.setattr(httpx, "post", _fake_post)
+    adapter = SdkAdapter(_FakePreform(), port=44388)
+    adapter.auto_support("sc-1", {"internal_supports_enabled": False, "only_minima": True}, ["m-1"])
+    assert len(posted) == 1
+    assert posted[0]["url"].endswith("/v1/scene/model/auto-support/")
+    assert posted[0]["json"] == {
+        "scene_id": "sc-1",
+        "model_ids": ["m-1"],
+        "only_minima": True,
+        "settings": {"internal_supports_enabled": False},
+    }

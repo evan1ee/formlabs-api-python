@@ -15,7 +15,7 @@ MATERIALS: tuple[Material, ...] = (
     Material("FLGPGR05", "Grey V5", "Standard parts and fixtures; stiffer and more brittle, with better surface finish and accuracy."),
     Material("FLGPWH05", "White V5", "Like Grey V5, in white."),
     Material("FLGPCL05", "Clear V5", "Like Grey V5, transparent."),
-    Material("FLRG1001", "Rigid 10K", "Very stiff glass-filled parts without snaps; resists high loads."),
+    Material("FLRG1011", "Rigid 10K", "Very stiff glass-filled parts without snaps; resists high loads."),
 )
 DEFAULT_MATERIAL = MATERIALS[0].code
 LAYERS: tuple[str, ...] = ("0.025", "0.05", "0.1")

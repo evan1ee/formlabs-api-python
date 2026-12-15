@@ -75,7 +75,7 @@ Set these in *File > Properties > Custom* only when a part needs something diffe
 
 | Property | Meaning |
 |---|---|
-| `FL_Material` | One of `FLTO2002` (Tough 2000 V2), `FLGPGR05` (Grey V5), `FLGPWH05` (White V5), `FLGPCL05` (Clear V5), `FLRG1001` (Rigid 10K). Anything else is refused with a message listing the names. |
+| `FL_Material` | One of `FLTO2002` (Tough 2000 V2), `FLGPGR05` (Grey V5), `FLGPWH05` (White V5), `FLGPCL05` (Clear V5), `FLRG1011` (Rigid 10K). Anything else is refused with a message listing the names. |
 | `FL_Layer` | `0.025`, `0.05` or `0.1` |
 | `FL_PrintCS` | Name of a coordinate system in the part. The part is exported relative to it, overriding the view-based placement. |
 | `FL_Printer` | Machine type, default `FORM-4-0` (Form 4 and Form 4B share it) |

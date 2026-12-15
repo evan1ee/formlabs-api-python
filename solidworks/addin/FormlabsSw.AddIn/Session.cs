@@ -77,7 +77,7 @@ namespace FormlabsSw.AddIn
         }
 
         /// <summary>The only supported materials: Tough 2000 V2 (default), Grey V5, White V5, Clear V5, Rigid 10K.</summary>
-        public static readonly string[] MaterialCodes = { "FLTO2002", "FLGPGR05", "FLGPWH05", "FLGPCL05", "FLRG1001" };
+        public static readonly string[] MaterialCodes = { "FLTO2002", "FLGPGR05", "FLGPWH05", "FLGPCL05", "FLRG1011" };
 
         /// <summary>What people see, in the same order as MaterialCodes. Codes never appear in the UI.</summary>
         public static readonly string[] MaterialNames = { "Tough 2000 V2", "Grey V5", "White V5", "Clear V5", "Rigid 10K" };

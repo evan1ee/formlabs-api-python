@@ -105,6 +105,19 @@ def _norm_machine(s: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", s.upper())
 
 
+def _parse_version(v: str) -> tuple[int, ...] | None:
+    parts = v.strip().split(".")
+    if not parts or not all(p.isdigit() for p in parts):
+        return None
+    return tuple(int(p) for p in parts)
+
+
+# Legacy material codes superseded on newer printers (e.g. Rigid 10K V1 -> V1.1 on Form 4/4B).
+MATERIAL_CODE_ALIASES: dict[tuple[str, str], str] = {
+    ("FORM-4-0", "FLRG1001"): "FLRG1011",
+}
+
+
 class ProjectService:
     def __init__(
         self,
@@ -159,10 +172,11 @@ class ProjectService:
     @serialised
     def connect(self) -> dict[str, Any]:
         found = self.port.server_version()
-        if found != self.pinned:
+        found_v, pinned_v = _parse_version(found), _parse_version(self.pinned)
+        if found_v is None or pinned_v is None or found_v < pinned_v:
             raise ServiceError(
                 errors.PREFORM_SERVER_VERSION_UNSUPPORTED,
-                f"expected PreForm Server {self.pinned}, found {found}. Download the right build: {DOWNLOAD_URL}",
+                f"expected PreForm Server >= {self.pinned}, found {found}. Download the right build: {DOWNLOAD_URL}",
             )
         self.server_version = found
         if not self._session_started:  # first connect of this service run = a new working session
@@ -293,6 +307,8 @@ class ProjectService:
 
     def _send_model(self, req: SendRequest) -> dict[str, Any]:
         self._revalidate_scenes()
+        material_code = MATERIAL_CODE_ALIASES.get((req.machine_type, req.material_code), req.material_code)
+        req = evolve(req, material_code=material_code)
         req = evolve(req, print_setting=self._resolve_print_setting(req))
         if req.lock_mode not in SELECTABLE_LOCKS:
             raise ServiceError(errors.BAD_REQUEST, f"lock {req.lock_mode.value} is not selectable (OD-01)")

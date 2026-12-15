@@ -202,7 +202,49 @@ class SdkAdapter:
 
     def auto_support(self, scene_id, params, model_ids=None) -> None:
         extra = {"model_ids": list(model_ids)} if model_ids else {}
-        self._long(self._p.auto_support_models, scene_id=scene_id, **extra, **params)
+        try:
+            self._long(self._p.auto_support_models, scene_id=scene_id, **extra, **params)
+        except errors.ServiceError as exc:
+            if (exc.api_code != "JSON_SCHEMA_MATCH_ERROR" and "JSON_SCHEMA_MATCH_ERROR" not in exc.message) or not params:
+                raise
+            self._auto_support_nested(scene_id, params, model_ids)
+
+    def _auto_support_nested(self, scene_id: str, params: dict[str, Any], model_ids: list[str] | None = None) -> None:
+        """PreForm 3.66.0.1192+ (API 1.0.0-alpha.2) nests support options under `settings`."""
+        import httpx
+
+        top_keys = {"only_minima"}
+        body: dict[str, Any] = {"scene_id": str(scene_id)}
+        if model_ids:
+            body["model_ids"] = list(model_ids)
+        for k in top_keys:
+            if k in params:
+                body[k] = params[k]
+        settings = {k: v for k, v in params.items() if k not in top_keys}
+        if settings:
+            body["settings"] = settings
+        try:
+            r = httpx.post(
+                f"{self._base_url}/v1/scene/model/auto-support/",
+                params={"async": "false"},
+                json=body,
+                timeout=DEFAULT_TIMEOUT_S,
+            )
+        except (httpx.TransportError, ConnectionError) as exc:
+            raise errors.ServiceError(
+                errors.PREFORM_NOT_RUNNING,
+                "PreForm is not running or its server is not started. Open PreForm, start the server, then try again.",
+            ) from exc
+        if r.status_code != 200:
+            err = r.json().get("error", {}) if "application/json" in r.headers.get("content-type", "") else {}
+            code = str(err.get("code", r.status_code))
+            msg = str(err.get("message", r.text))
+            raise errors.ServiceError(
+                errors.PREFORM_API_ERROR,
+                f"{code}: {msg}",
+                api_code=code,
+                api_message=msg,
+            )
 
     def regenerate_supports(self, scene_id, model_ids) -> None:
         self._long(self._p.regenerate_supports, scene_id=scene_id, model_ids=model_ids)

@@ -25,6 +25,21 @@ def test_version_pin_refused(tmp_path, port):
     assert "3.66.0.1146" in e.value.message and "3.64.2.665" in e.value.message
 
 
+@pytest.mark.parametrize("version", ["3.66.0.1146", "3.66.0.1192", "3.67.0.100"])
+def test_version_pin_accepts_same_or_newer(tmp_path, port, version):
+    port.version = version
+    res = ProjectService(tmp_path / "p", port).connect()
+    assert res["server_version"] == version
+
+
+@pytest.mark.parametrize("version", ["3.66.0.1145", "3.65.9.9999", "", "unknown"])
+def test_version_pin_refuses_older_or_invalid(tmp_path, port, version):
+    port.version = version
+    with pytest.raises(ServiceError) as e:
+        ProjectService(tmp_path / "p", port).connect()
+    assert e.value.app_code == errors.PREFORM_SERVER_VERSION_UNSUPPORTED
+
+
 def test_import_uses_default_lock_and_explicit_units(svc, port, make_req):
     r = svc.send_model(make_req())
     assert r["action"] == "imported"
@@ -85,6 +100,15 @@ def test_unknown_material_blocks_send(svc, make_req):
     with pytest.raises(ServiceError) as e:
         svc.send_model(make_req(material="NOPE"))
     assert e.value.app_code == errors.MATERIAL_NOT_SUPPORTED
+
+
+def test_rigid_10k_legacy_code_mapped_on_form_4(svc, port, make_req):
+    port.valid_materials.add("FLRG1011")
+    r = svc.send_model(make_req(material="FLRG1001", layer=0.05))
+    b = svc.store.get_build(r["build_id"])
+    assert b is not None
+    assert b.material_code == "FLRG1011"
+    assert "Rigid-10K" in b.name
 
 
 def test_export_path_must_be_inside_exports(svc, make_req, tmp_path):

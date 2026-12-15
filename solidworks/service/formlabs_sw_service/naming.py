@@ -20,6 +20,7 @@ MATERIAL_NAMES = {
     "FLGPGR05": "Grey-V5",
     "FLGPWH05": "White-V5",
     "FLGPCL05": "Clear-V5",
+    "FLRG1011": "Rigid-10K",
     "FLRG1001": "Rigid-10K",
 }
 
